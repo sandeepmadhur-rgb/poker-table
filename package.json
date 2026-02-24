@@ -1,0 +1,17 @@
+{
+  "name": "poker-table",
+  "version": "1.0.0",
+  "description": "Multiplayer poker odds calculator with shared board via Firebase",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "firebase": "^11.0.0",
+    "poker-odds-calculator": "^0.4.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

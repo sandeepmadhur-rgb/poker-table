@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Poker Table</title>
+  <style>
+    /* ============================================
+       BASE / RESET
+       ============================================ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .container {
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 12px 16px 24px;
+    }
+
+    /* ============================================
+       LANDING SCREEN
+       ============================================ */
+    #landing-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 90dvh;
+      gap: 24px;
+      text-align: center;
+    }
+    .landing-title {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+    }
+    .landing-subtitle {
+      font-size: 14px;
+      color: #8b949e;
+      margin-bottom: 20px;
+    }
+    .landing-btn {
+      width: 260px;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.1s;
+    }
+    .landing-btn:active { transform: scale(0.97); opacity: 0.9; }
+    .btn-host {
+      background: #238636;
+      color: #fff;
+    }
+    .btn-join {
+      background: #1f6feb;
+      color: #fff;
+    }
+
+    /* Join form */
+    #join-form {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    #join-form.visible { display: flex; }
+    .code-input {
+      width: 220px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 2px solid #30363d;
+      background: #161b22;
+      color: #e6edf3;
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      outline: none;
+    }
+    .code-input:focus { border-color: #1f6feb; }
+    .code-input::placeholder {
+      font-size: 14px;
+      letter-spacing: 0;
+      color: #484f58;
+      font-weight: 400;
+    }
+    .join-submit {
+      width: 220px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #1f6feb;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .join-error {
+      color: #f85149;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    /* ============================================
+       GAME SCREEN (hidden until host/join)
+       ============================================ */
+    #game-screen { display: none; }
+    #game-screen.active { display: block; }
+
+    /* Room banner */
+    .room-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #161b22;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border: 1px solid #30363d;
+    }
+    .room-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .room-label {
+      font-size: 11px;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .room-code {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #58a6ff;
+    }
+    .room-role {
+      font-size: 12px;
+      color: #8b949e;
+      padding: 4px 10px;
+      background: #21262d;
+      border-radius: 6px;
+    }
+    .new-hand-btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #da3633;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .new-hand-btn:active { transform: scale(0.95); }
+
+    /* ============================================
+       CARD AREAS
+       ============================================ */
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .card-area {
+      margin-bottom: 12px;
+    }
+    .card-slots {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .card-slot {
+      width: 52px;
+      height: 72px;
+      border-radius: 8px;
+      border: 2px dashed #30363d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      background: #161b22;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .card-slot.filled {
+      border-style: solid;
+      border-color: #30363d;
+      background: #1c2333;
+    }
+    .card-slot.active-target {
+      border-color: #58a6ff;
+      border-style: solid;
+      background: #0d2240;
+    }
+    .card-slot.readonly {
+      cursor: default;
+      opacity: 0.85;
+    }
+    .suit-spades { color: #e6edf3; }
+    .suit-hearts { color: #f85149; }
+    .suit-diamonds { color: #58a6ff; }
+    .suit-clubs { color: #3fb950; }
+
+    /* Board synced indicator */
+    .board-synced-label {
+      font-size: 11px;
+      color: #3fb950;
+      text-align: center;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+
+    /* ============================================
+       OPPONENT COUNT SELECTOR
+       ============================================ */
+    .opponent-section {
+      margin-bottom: 12px;
+    }
+    .opponent-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .opponent-btn {
+      width: 38px;
+      height: 34px;
+      border-radius: 8px;
+      border: 2px solid #30363d;
+      background: #161b22;
+      color: #8b949e;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .opponent-btn.active {
+      border-color: #f0883e;
+      background: #3d2200;
+      color: #f0883e;
+    }
+    .opponent-btn.host-control {
+      cursor: pointer;
+    }
+    .opponent-btn.readonly {
+      cursor: default;
+    }
+
+    /* ============================================
+       ODDS BAR
+       ============================================ */
+    .odds-bar {
+      background: #161b22;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 12px;
+      border: 1px solid #30363d;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .odds-bar.empty { opacity: 0.6; }
+    .odds-placeholder {
+      color: #484f58;
+      font-size: 14px;
+    }
+    .odds-result {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      width: 100%;
+    }
+    .odds-win {
+      font-size: 28px;
+      font-weight: 800;
+      color: #3fb950;
+    }
+    .odds-tie {
+      font-size: 14px;
+      color: #8b949e;
+    }
+    .odds-hand-name {
+      font-size: 13px;
+      color: #58a6ff;
+      font-weight: 600;
+    }
+    .odds-calculating {
+      color: #8b949e;
+      font-size: 14px;
+    }
+
+    /* ============================================
+       PICKER (Rank grid + Suit selector)
+       ============================================ */
+    .picker-section {
+      margin-bottom: 12px;
+    }
+    .picker-step-label {
+      font-size: 13px;
+      color: #8b949e;
+      text-align: center;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .rank-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .rank-btn {
+      height: 42px;
+      border-radius: 8px;
+      border: 2px solid #30363d;
+      background: #161b22;
+      color: #e6edf3;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .rank-btn.selected {
+      border-color: #58a6ff;
+      background: #0d2240;
+    }
+    .rank-btn.all-used {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+    .suit-selector {
+      display: none;
+      justify-content: center;
+      gap: 10px;
+    }
+    .suit-selector.visible { display: flex; }
+    .suit-btn {
+      width: 56px;
+      height: 48px;
+      border-radius: 10px;
+      border: 2px solid #30363d;
+      background: #161b22;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .suit-btn:nth-child(1) { color: #e6edf3; } /* spades */
+    .suit-btn:nth-child(2) { color: #f85149; } /* hearts */
+    .suit-btn:nth-child(3) { color: #58a6ff; } /* diamonds */
+    .suit-btn:nth-child(4) { color: #3fb950; } /* clubs */
+    .suit-btn.used {
+      opacity: 0.2;
+      pointer-events: none;
+    }
+
+    /* ============================================
+       ACTIONS BAR
+       ============================================ */
+    .actions-bar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .action-btn {
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+      background: #21262d;
+      color: #8b949e;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .action-btn:active { transform: scale(0.97); }
+    .action-btn.reset {
+      border-color: #da3633;
+      color: #f85149;
+    }
+
+    /* ============================================
+       LEAVE TABLE BUTTON
+       ============================================ */
+    .leave-section {
+      text-align: center;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #21262d;
+    }
+    .leave-btn {
+      padding: 10px 24px;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      background: transparent;
+      color: #8b949e;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========================================
+     LANDING SCREEN
+     ======================================== -->
+<div class="container" id="landing-screen">
+  <div>
+    <div class="landing-title">🃏 Poker Table</div>
+    <div class="landing-subtitle">Real-time odds for your home game</div>
+  </div>
+
+  <button class="landing-btn btn-host" id="host-btn">Host Table</button>
+  <button class="landing-btn btn-join" id="show-join-btn">Join Table</button>
+
+  <div id="join-form">
+    <input
+      type="text"
+      class="code-input"
+      id="room-code-input"
+      placeholder="Room code"
+      maxlength="6"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="characters"
+      spellcheck="false"
+    />
+    <button class="join-submit" id="join-btn">Join</button>
+    <div class="join-error" id="join-error"></div>
+  </div>
+</div>
+
+<!-- ========================================
+     GAME SCREEN
+     ======================================== -->
+<div class="container" id="game-screen">
+
+  <!-- Room Banner -->
+  <div class="room-banner">
+    <div class="room-info">
+      <span class="room-label">Room</span>
+      <span class="room-code" id="display-room-code">------</span>
+    </div>
+    <span class="room-role" id="display-role">Host</span>
+    <button class="new-hand-btn" id="new-hand-btn" style="display:none;">New Hand</button>
+  </div>
+
+  <!-- Board Cards -->
+  <div class="card-area">
+    <div class="section-label">Board</div>
+    <div class="card-slots" id="board-slots">
+      <div class="card-slot" data-index="2"><span style="font-size:18px;color:#484f58">?</span></div>
+      <div class="card-slot" data-index="3"><span style="font-size:18px;color:#484f58">?</span></div>
+      <div class="card-slot" data-index="4"><span style="font-size:18px;color:#484f58">?</span></div>
+      <div class="card-slot" data-index="5"><span style="font-size:18px;color:#484f58">?</span></div>
+      <div class="card-slot" data-index="6"><span style="font-size:18px;color:#484f58">?</span></div>
+    </div>
+    <div class="board-synced-label" id="board-sync-label"></div>
+  </div>
+
+  <!-- Your Hole Cards -->
+  <div class="card-area">
+    <div class="section-label">Your Hand (private)</div>
+    <div class="card-slots" id="hand-slots">
+      <div class="card-slot" data-index="0"><span style="font-size:18px;color:#484f58">?</span></div>
+      <div class="card-slot" data-index="1"><span style="font-size:18px;color:#484f58">?</span></div>
+    </div>
+  </div>
+
+  <!-- Players In Hand -->
+  <div class="opponent-section">
+    <div class="section-label">Players in Hand</div>
+    <div class="opponent-row" id="opponent-row">
+      <div class="opponent-btn" data-count="2">2</div>
+      <div class="opponent-btn" data-count="3">3</div>
+      <div class="opponent-btn" data-count="4">4</div>
+      <div class="opponent-btn" data-count="5">5</div>
+      <div class="opponent-btn" data-count="6">6</div>
+      <div class="opponent-btn" data-count="7">7</div>
+      <div class="opponent-btn" data-count="8">8</div>
+    </div>
+  </div>
+
+  <!-- Odds Bar -->
+  <div class="odds-bar empty" id="odds-bar">
+    <span class="odds-placeholder">Select your hole cards to see odds</span>
+  </div>
+
+  <!-- Picker -->
+  <div class="picker-section">
+    <div class="picker-step-label" id="step-label">Pick a rank</div>
+    <div class="rank-grid" id="rank-grid"></div>
+    <div class="suit-selector" id="suit-selector">
+      <div class="suit-btn" data-suit="spades">♠</div>
+      <div class="suit-btn" data-suit="hearts">♥</div>
+      <div class="suit-btn" data-suit="diamonds">♦</div>
+      <div class="suit-btn" data-suit="clubs">♣</div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions-bar">
+    <button class="action-btn undo" id="undo-btn">↩ Undo</button>
+    <button class="action-btn reset" id="reset-btn">Reset My Cards</button>
+  </div>
+
+  <!-- Leave -->
+  <div class="leave-section">
+    <button class="leave-btn" id="leave-btn">Leave Table</button>
+  </div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+
+</body>
+</html>
